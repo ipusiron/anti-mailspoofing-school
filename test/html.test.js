@@ -55,3 +55,42 @@ test('script order: dictionary and core before the UI', () => {
   assert.deepEqual(order, ['i18n.js', 'mailauth-core.js', 'mailauth-tools.js', 'mailauth-data.js', 'main.js', 'learn.js', 'simulate.js',
     'challenge-logic.js', 'challenge.js', 'checker.js', 'headers.js']);
 });
+
+for (const [script, prefix, fields] of [
+  ['checker.js', 'lint', ['lint-spf-input', 'lint-dmarc-input']],
+  ['headers.js', 'header', ['header-input']]
+]) {
+  test(script + ' clears old results on edit and waits for another run after language changes', () => {
+    const elements = new Map();
+    const makeElement = () => ({
+      value: '', children: [], append(...nodes) { this.children.push(...nodes); },
+      replaceChildren(...nodes) { this.children = nodes; },
+      addEventListener(name, fn) { this[name] = fn; }
+    });
+    const getElementById = id => {
+      if (!elements.has(id)) elements.set(id, makeElement());
+      return elements.get(id);
+    };
+    const document = { ...makeElement(), getElementById, createElement: makeElement };
+    require('node:vm').runInNewContext(jsFiles.find(([name]) => name === script)[1], {
+      document, I18n: { t: key => key }, MailAuthData: { LINT_SAMPLES: {}, HEADER_SAMPLES: {} }, MailAuthTools: { readHeaders: () => [] }
+    });
+    document.DOMContentLoaded();
+    const results = getElementById(prefix + '-results');
+    for (const id of fields) {
+      getElementById(prefix + '-run').click();
+      const previous = results.children[0];
+      assert.ok(previous);
+      document.languagechange();
+      assert.notEqual(results.children[0], previous);
+      const input = getElementById(id);
+      input.value = 'edited';
+      input.input();
+      assert.equal(results.children.length, 0);
+      document.languagechange();
+      assert.equal(results.children.length, 0);
+      assert.equal(input.value, 'edited');
+      input.value = '';
+    }
+  });
+}

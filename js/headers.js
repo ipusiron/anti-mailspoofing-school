@@ -77,6 +77,11 @@ document.addEventListener('DOMContentLoaded', () => {
     shown = true;
   }
 
+  input.addEventListener('input', () => {
+    if (!shown) return;
+    shown = false;
+    results.replaceChildren();
+  });
   $('header-run').addEventListener('click', run);
   document.addEventListener('languagechange', () => {
     renderSamples();

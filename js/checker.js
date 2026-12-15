@@ -57,6 +57,13 @@ document.addEventListener('DOMContentLoaded', () => {
     shown = true;
   }
 
+  for (const input of [spfInput, dmarcInput]) {
+    input.addEventListener('input', () => {
+      if (!shown) return;
+      shown = false;
+      results.replaceChildren();
+    });
+  }
   $('lint-run').addEventListener('click', run);
   document.addEventListener('languagechange', () => {
     renderSamples();
